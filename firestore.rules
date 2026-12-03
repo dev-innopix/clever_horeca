@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // OTP challenges must NEVER be readable or writable directly by clients.
+    // Only Firebase Admin SDK inside Cloud Functions may access them.
+    match /email_otp_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    // Authenticated users can only read and update their own profile document.
+    match /users/{userId} {
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create, delete: if false;
+    }
+
+    // Deny all other collections by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
